@@ -55,6 +55,7 @@
   .ai { float: left; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 3px; }
   .err { float: left; background: rgba(200, 50, 79, .15); border: 1px solid var(--red); color: var(--text); }
   .err:before { content: "오류  "; font-weight: bold; color: var(--red); }
+  html[lang="en"] .err:before { content: "Error  "; }
   .tool { clear: both; font-size: 12px; color: var(--dim); margin: 0 0 6px 4px; }
   .tool:before { content: "▸ "; color: var(--accent-text); }
   #working { display: none; clear: both; font-size: 12px; color: var(--accent-text); padding: 2px 4px 8px; }
@@ -113,6 +114,11 @@
     <textarea id="setStyle" placeholder="예: 벽은 아이보리(#F2EBDD), 가구는 따뜻한 원목 톤"></textarea>
   </div>
   <h4>화면</h4>
+  <label>언어 / Language</label>
+  <select id="setLang">
+    <option value="ko">한국어</option>
+    <option value="en">English</option>
+  </select>
   <label>화면 테마 (고르면 바로 바뀌어요)</label>
   <select id="setTheme">
     <option value="light">라이트</option>
@@ -197,6 +203,73 @@ var CM = (function () {
   var log = $('log'), working = $('working'), input = $('input');
 
   var STARTERS = ['원룸', '교실', '카페', '사무실', '편의점', '거실', '골목길', '가지고 있는 배경 고치기'];
+  // ---------- 언어 ----------
+  var lang = 'ko';
+  var EN = {
+    '콘티룸': 'ContiRoom', '새 채팅': 'New chat', '설정': 'Settings', '대화를 새로 시작': 'Start a new chat',
+    '프로젝트 (작품)': 'Project (series)', '같은 프로젝트의 배경들은 아래 스타일을 따라 한 작품처럼 만들어져요': 'Backgrounds in the same project follow the style below, so they look like one series',
+    '새 프로젝트': 'New project', '나라 / 지역': 'Country / region', '시대': 'Era', '장르 / 분위기': 'Genre / mood',
+    '예: 한국, 일본, 중세 유럽풍 가상 왕국': 'e.g. Korea, Japan, a medieval European fantasy kingdom',
+    '예: 현대, 1990년대, 조선 후기, 근미래': 'e.g. present day, 1990s, Victorian era, near future',
+    '예: 학원 로맨스, 밝고 따뜻하게 / 스릴러, 어둡고 낡은 느낌': 'e.g. school romance, bright and warm / thriller, dark and worn',
+    '디테일 수준': 'Detail level', '간단하게 (큰 형태 위주)': 'Simple (big shapes only)', '보통': 'Normal', '세밀하게 (소품과 몰딩까지)': 'Fine (props and moldings too)',
+    '기본 컷 비율': 'Default cut ratio', '정하지 않음 (창 비율)': 'Not set (window ratio)',
+    '16:9 가로 와이드': '16:9 wide', '4:3 가로': '4:3 landscape', '1:1 정사각': '1:1 square', '3:4 세로': '3:4 portrait', '9:16 세로로 길게': '9:16 tall', '1:2 세로로 아주 길게': '1:2 very tall',
+    '내보낼 때 선 굵기': 'Line weight when exporting', '얇게': 'Thin', '외곽선 굵게': 'Bold outline',
+    '스타일 시트 (색, 재질, 치수 기준. 비워 두면 AI 가 첫 배경을 만들며 채워요)': 'Style sheet (colors, materials, dimensions. Leave empty and the AI fills it in while making the first background)',
+    '예: 벽은 아이보리(#F2EBDD), 가구는 따뜻한 원목 톤': 'e.g. ivory walls (#F2EBDD), warm wood furniture',
+    '화면': 'Display', '화면 테마 (고르면 바로 바뀌어요)': 'Theme (applies right away)', '라이트': 'Light', '다크': 'Dark', '시스템 설정에 따름': 'Follow system',
+    '더블체크: 만든 뒤 AI 가 스스로 2번 더 검수하고 고치기 (사용량 많이 씀)': 'Double check: the AI reviews and fixes its own result two more times (uses more quota)',
+    'AI 종류': 'AI type', 'Codex (codex, ChatGPT 계정)': 'Codex (codex, ChatGPT account)',
+    '실행 파일 경로 (비우면 자동으로 찾음)': 'Executable path (leave empty to find it automatically)', '모델 (비우면 그 AI 의 기본값)': 'Model (leave empty for that AI\'s default)',
+    '저장': 'Save',
+    '저장된 컷(장면)을 선(은선, 프로필)과 색(색, 텍스쳐, 그림자)으로 나눠 내보내기. 크기를 지정할 수 있어요': 'Export saved cuts (scenes) as line layers (hidden line, profile) and color layers (color, texture, shadow). You can set the size',
+    '컷 내보내기': 'Export cuts', 'PNG (레이어별 파일)': 'PNG (one file per layer)', 'PSD (레이어 한 파일)': 'PSD (one layered file)',
+    '컷 비율. 화면에 틀이 표시돼요': 'Cut ratio. A frame is shown in the view', '컷 비율': 'Cut ratio', '자유 (창 비율)': 'Free (window ratio)',
+    '170cm 인물 더미를 화면 가운데에 놓기': 'Place a 170 cm figure dummy at the center of the view', '인물 더미': 'Figure dummy',
+    '서 있는 더미': 'Standing', '앉은 더미': 'Sitting', '누운 더미': 'Lying',
+    '문, 서랍, 조명을 클릭해서 열고 닫거나 켜고 끄기': 'Click doors, drawers and lights to open, close or switch them', '열기·켜기': 'Open / Switch',
+    '선택한 물체를 소품 보관함에 저장': 'Save the selected object to the prop library', '소품 보관': 'Save prop',
+    '그림자와 밝기': 'Shadows and brightness', '시간대': 'Time of day', '아침': 'Morning', '한낮': 'Noon', '오후': 'Afternoon', '해질녘': 'Sunset', '밤': 'Night', '그림자 끄기': 'Shadows off',
+    '안녕하세요! 어떤 배경을 만들고 싶으세요?\n아래에서 고르거나, 만들고 싶은 공간을 편하게 말해 주세요. 제가 몇 가지 여쭤보고 같이 만들어 갈게요.': 'Hi! What background would you like to make?\nPick one below or describe the space in your own words. I will ask a few questions and we will build it together.',
+    '작업 중…': 'Working…', '메시지 입력 (Enter 전송, Shift+Enter 줄바꿈)': 'Type a message (Enter to send, Shift+Enter for a new line)',
+    '참고 이미지 첨부': 'Attach a reference image', '이미지': 'Image', '전송': 'Send', '중지': 'Stop',
+    '원룸': 'Studio apartment', '교실': 'Classroom', '카페': 'Cafe', '사무실': 'Office', '편의점': 'Convenience store', '거실': 'Living room', '골목길': 'Alley', '가지고 있는 배경 고치기': 'Edit a background I already have',
+    '컷을 내보내는 중이에요. 잠시 스케치업이 멈춘 것처럼 보일 수 있어요.': 'Exporting cuts. SketchUp may look frozen for a moment.',
+    '지금 열려 있는 배경을 고치고 싶어요.': 'I want to edit the background that is open now.',
+    '(프로젝트 없음)': '(no project)',
+    '이 파일에서 하던 대화예요. 이어서 말하면 돼요.': 'This is the chat from this file. Just keep talking.',
+    '이 파일에서 하던 대화 기록이에요. AI 는 새 대화로 시작해요.': 'This is the chat history from this file. The AI starts a new chat.'
+  };
+  function tx(s) { return lang === 'en' && Object.prototype.hasOwnProperty.call(EN, s) ? EN[s] : s; }
+  // 화면에 미리 적혀 있는 글자를 지금 언어로 바꾼다. 원래 한국어는 따로 기억해 둔다.
+  function translateStatic() {
+    var nodes = document.querySelectorAll('header *, #settings *, #tools *, #welcome > .msg, #working, footer *');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i];
+      if (el.id === 'project' || el.id === 'setProject' || (el.parentNode && el.parentNode.id === 'setProject')) { continue; }
+      ['title', 'placeholder'].forEach(function (attr) {
+        if (!el.hasAttribute(attr)) { return; }
+        var key = 'data-ko-' + attr;
+        if (!el.hasAttribute(key)) { el.setAttribute(key, el.getAttribute(attr)); }
+        el.setAttribute(attr, tx(el.getAttribute(key)));
+      });
+      for (var c = el.firstChild; c; c = c.nextSibling) {
+        if (c.nodeType !== 3 || !c.nodeValue.replace(/\s+/g, '')) { continue; }
+        if (c.koText === undefined) { c.koText = c.nodeValue.replace(/^\s+|\s+$/g, ''); }
+        var lead = el.tagName === 'LABEL' && el.className === 'check' ? ' ' : '';
+        c.nodeValue = lead + tx(c.koText);
+      }
+    }
+  }
+  function setLang(value) {
+    lang = value === 'en' ? 'en' : 'ko';
+    document.documentElement.lang = lang;
+    $('setLang').value = lang;
+    translateStatic();
+    $('btnSend').textContent = tx(busy ? '중지' : '전송');
+    renderStarters();
+  }
   function add(cls, text) {
     var el = document.createElement('div');
     el.className = cls;
@@ -204,13 +277,13 @@ var CM = (function () {
     log.insertBefore(el, working);
     log.scrollTop = log.scrollHeight;
   }
-  function picks(box, options, toText) {
+  function picks(box, options, toText, toLabel) {
     box.innerHTML = '';
     options.forEach(function (opt) {
       var b = document.createElement('button');
       b.className = 'pick';
       b.type = 'button';
-      b.textContent = opt;
+      b.textContent = toLabel ? toLabel(opt) : opt;
       b.onclick = function () { if (!busy) { say(toText ? toText(opt) : opt); } };
       box.appendChild(b);
     });
@@ -229,7 +302,7 @@ var CM = (function () {
   function setBusy(v) {
     busy = v;
     working.style.display = v ? 'block' : 'none';
-    $('btnSend').textContent = v ? '중지' : '전송';
+    $('btnSend').textContent = tx(v ? '중지' : '전송');
     $('btnSend').className = v ? 'danger' : 'primary';
     $('btnNew').disabled = v;
     $('btnSave').disabled = v;
@@ -257,7 +330,7 @@ var CM = (function () {
     if (busy) { sketchup.stop(); return; }
     var text = input.value.replace(/^\s+|\s+$/g, '');
     if (!text && !images.length) { return; }
-    add('msg user', text + (images.length ? '\n[이미지 ' + images.length + '장]' : ''));
+    add('msg user', text + (images.length ? (lang === 'en' ? '\n[' + images.length + ' image(s)]' : '\n[이미지 ' + images.length + '장]') : ''));
     $('suggest').innerHTML = '';
     sketchup.send(JSON.stringify({ text: text, images: images.map(function (i) { return i.path; }) }));
     input.value = '';
@@ -278,7 +351,7 @@ var CM = (function () {
       this.value = '';
     };
   }
-  action('selExport', function (v) { add('note', '컷을 내보내는 중이에요. 잠시 스케치업이 멈춘 것처럼 보일 수 있어요.'); setTimeout(function () { sketchup.export_cuts(v); }, 50); });
+  action('selExport', function (v) { add('note', tx('컷을 내보내는 중이에요. 잠시 스케치업이 멈춘 것처럼 보일 수 있어요.')); setTimeout(function () { sketchup.export_cuts(v); }, 50); });
   action('selRatio', function (v) { sketchup.set_aspect(v); });
   action('selDummy', function (v) { sketchup.add_dummy(v); });
   $('btnToggle').onclick = function () { sketchup.toggle_tool(); };
@@ -286,9 +359,13 @@ var CM = (function () {
   action('selTime', function (v) { sketchup.time_of_day(v); });
   $('setProject').onchange = function () { sketchup.select_project(this.value); };
   $('btnNewProject').onclick = function () { sketchup.new_project(); };
-  picks($('starters'), STARTERS, function (o) {
-    return o === '가지고 있는 배경 고치기' ? '지금 열려 있는 배경을 고치고 싶어요.' : o + ' 배경을 만들고 싶어요.';
-  });
+  function renderStarters() {
+    picks($('starters'), STARTERS, function (o) {
+      if (o === '가지고 있는 배경 고치기') { return tx('지금 열려 있는 배경을 고치고 싶어요.'); }
+      return lang === 'en' ? 'I want to make a ' + tx(o).toLowerCase() + ' background.' : o + ' 배경을 만들고 싶어요.';
+    }, tx);
+  }
+  renderStarters();
   var themeMode = 'light';
   var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function applyTheme() {
@@ -305,6 +382,7 @@ var CM = (function () {
     else if (darkQuery.addListener) { darkQuery.addListener(applyTheme); }
   }
   $('setTheme').onchange = function () { setTheme(this.value); sketchup.set_theme(themeMode); };
+  $('setLang').onchange = function () { setLang(this.value); sketchup.set_lang(lang); };
   $('btnSettings').onclick = function () {
     var s = $('settings');
     s.style.display = s.style.display === 'block' ? 'none' : 'block';
@@ -337,6 +415,7 @@ var CM = (function () {
         settings = ev.settings || {};
         $('setBackend').value = ev.backend;
         fillSettings();
+        setLang(ev.lang);
         $('setRefine').checked = !!ev.refine;
         setTheme(ev.theme);
         var sel = $('setProject');
@@ -344,7 +423,7 @@ var CM = (function () {
         [''].concat(ev.projects || []).forEach(function (name) {
           var o = document.createElement('option');
           o.value = name;
-          o.textContent = name || '(프로젝트 없음)';
+          o.textContent = name || tx('(프로젝트 없음)');
           sel.appendChild(o);
         });
         sel.value = ev.project || '';
@@ -358,12 +437,12 @@ var CM = (function () {
         $('setStyle').value = f.style || '';
         $('projectFields').style.display = ev.project ? 'block' : 'none';
         $('project').title = ev.project || '';
-        $('project').textContent = ev.project ? '프로젝트: ' + ev.project : '';
+        $('project').textContent = ev.project ? (lang === 'en' ? 'Project: ' : '프로젝트: ') + ev.project : '';
         var n = $('notice');
         if (ev.cli) { n.style.display = 'none'; }
         else {
           n.style.display = 'block';
-          n.textContent = ev.backend + ' 명령을 찾지 못했습니다. 설치하고 터미널에서 한 번 로그인한 뒤, 필요하면 설정에 경로를 적어 주세요.';
+          n.textContent = lang === 'en' ? 'The "' + ev.backend + '" command was not found. Install it, log in once in a terminal, then enter its path in Settings if needed.' : ev.backend + ' 명령을 찾지 못했습니다. 설치하고 터미널에서 한 번 로그인한 뒤, 필요하면 설정에 경로를 적어 주세요.';
         }
         setBusy(!!ev.busy);
         break;
@@ -379,7 +458,7 @@ var CM = (function () {
         (ev.log || []).forEach(function (e) { if (cls[e.k]) { add(cls[e.k], e.t); } });
         if ((ev.log || []).length) {
           $('welcome').style.display = 'none';
-          add('note', ev.resumed ? '이 파일에서 하던 대화예요. 이어서 말하면 돼요.' : '이 파일에서 하던 대화 기록이에요. AI 는 새 대화로 시작해요.');
+          add('note', tx(ev.resumed ? '이 파일에서 하던 대화예요. 이어서 말하면 돼요.' : '이 파일에서 하던 대화 기록이에요. AI 는 새 대화로 시작해요.'));
         }
         break;
       case 'suggest': picks($('suggest'), ev.options || []); break;

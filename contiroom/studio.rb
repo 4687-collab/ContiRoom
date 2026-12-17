@@ -2,6 +2,7 @@
 require 'json'
 require 'fileutils'
 require 'tmpdir'
+require File.join(__dir__, 'i18n')
 
 module ContiRoom
   # 스케치업을 껐다 켜도 남아야 하는 데이터(프로젝트 스타일, 소품)를 두는 곳.
@@ -344,6 +345,11 @@ module ContiRoom
       base
     end
 
+    # 파일과 PSD 레이어 이름: 영어 화면이면 영어 이름
+    def self.layer_label(layer)
+      I18n.en? ? LAYERS[layer][:ascii] : LAYERS[layer][:label]
+    end
+
     def self.apply_options(ro, values)
       keys = ro.keys
       values.each do |key, value|
@@ -376,6 +382,52 @@ module ContiRoom
       end
     end
 
+    # View#camera는 뷰를 따라 변하고 clone/dup은 카메라 값을 복사하지 않는다.
+    def self.copy_camera(cam)
+      copy = Sketchup::Camera.new(cam.eye, cam.target, cam.up, cam.perspective?)
+      copy.aspect_ratio = cam.aspect_ratio
+      if cam.perspective?
+        copy.image_width = cam.image_width if cam.image_width > 0
+        copy.fov = cam.fov
+      else
+        copy.height = cam.height
+      end
+      copy
+    end
+
+    # 장면에서 숨긴 요소와 현재 화면에서 따로 숨긴 요소만 추적한다.
+    def self.hidden_snapshot(model, shots)
+      pages = {}
+      shots.each do |_name, page, _states|
+        next unless page
+        geo = page.respond_to?(:use_hidden_geometry?) ? page.use_hidden_geometry? : page.use_hidden?
+        obj = page.respond_to?(:use_hidden_objects?) ? page.use_hidden_objects? : page.use_hidden?
+        next unless geo || obj
+        hidden = {}
+        Array(page.hidden_entities).each { |ent| hidden[ent] = true if ent.valid? }
+        pages[page] = [geo, obj, hidden]
+      end
+      saved = {}
+      return [pages, saved] if pages.empty?
+      pages.each_value { |_g, _o, hidden| hidden.each_key { |ent| saved[ent] = ent.hidden? } }
+      sets = [model.entities]
+      model.definitions.each { |d| sets << d.entities unless d.image? || d.instances.empty? }
+      sets.each do |entities|
+        entities.each { |ent| saved[ent] = true if ent.is_a?(Sketchup::Drawingelement) && ent.hidden? }
+      end
+      [pages, saved]
+    end
+
+    def self.apply_hidden(saved, flags = nil)
+      geo, obj, hidden = flags
+      saved.each do |ent, initial|
+        next unless ent.valid?
+        geometry = ent.is_a?(Sketchup::Face) || ent.is_a?(Sketchup::Edge)
+        wanted = (geometry ? geo : obj) ? hidden.key?(ent) : initial
+        ent.hidden = wanted if ent.hidden? != wanted
+      end
+    end
+
     # opts: 'scope' => 'scenes'(저장된 컷 전부, 없으면 현재 화면) / 'current'
     #       'size' => 긴 변 px, 'layers' => %w[hidden profile color texture shadow], 'line' => thin/normal/bold,
     #       'format' => 'png' / 'psd'
@@ -401,16 +453,18 @@ module ContiRoom
       visibility.concat(model.layers.folders) if model.layers.respond_to?(:folders)
       saved_visibility = visibility.map { |item| [item, item.visible?] }.to_h
       active_tag = model.active_layer
-      saved_camera = view.camera
       shots = []
       if opts['scope'].to_s != 'current' && model.pages.count > 0
         model.pages.each { |page| shots << [Store.safe_name(page.name), page, Movable.states_of(page)] }
       else
-        shots << ['현재화면', nil, nil]
+        shots << [I18n.en? ? 'current_view' : '현재화면', nil, nil]
       end
+      saved_camera = copy_camera(view.camera) if shots.any? { |_n, p, _s| p && p.use_camera? }
+      hidden_pages, original_hidden = hidden_snapshot(model, shots)
       saved_states = shots.any? { |_n, _c, states| states } ? Movable.snapshot : nil
       dir = export_dir
-      model.start_operation('컷 내보내기', true) if saved_states
+      temporary_changes = saved_states || !original_hidden.empty?
+      model.start_operation('컷 내보내기', true) if temporary_changes
       files = []
       tmp = nil
       begin
@@ -418,7 +472,8 @@ module ContiRoom
         model.active_layer = model.layers[0] if shots.first[1] && active_tag != model.layers[0]
         shots.each_with_index do |(name, page, states), i|
           if page
-            view.camera = page.use_camera? ? page.camera : saved_camera
+            view.camera = (page.use_camera? ? page.camera : saved_camera) if saved_camera
+            apply_hidden(original_hidden, hidden_pages[page])
             apply_visibility(model, saved_visibility, page)
             shadows = page.use_shadow_info? ? page.shadow_info : saved_shadows
             saved_shadows.each_key { |key| si[key] = shadows[key] unless si[key] == shadows[key] }
@@ -433,14 +488,14 @@ module ContiRoom
             apply_options(ro, LAYERS[layer][:ro])
             apply_options(ro, 'SilhouetteWidth' => weight) if layer == 'profile'
             si['DisplayShadows'] = LAYERS[layer][:shadows]
-            file = psd ? "#{base}_#{LAYERS[layer][:ascii]}.bmp" : "#{base}_#{LAYERS[layer][:label]}.png"
+            file = psd ? "#{base}_#{LAYERS[layer][:ascii]}.bmp" : "#{base}_#{layer_label(layer)}.png"
             path = File.join(psd ? tmp : dir, file)
             raise "이미지를 저장하지 못했습니다: #{file}" unless capture(view, width, height, path)
             psd ? bitmaps << [layer, path] : files << file
           end
           next unless psd
           Psd.write(File.join(dir, "#{base}.psd"),
-                    bitmaps.map { |layer, path| [LAYERS[layer][:label], LAYERS[layer][:ascii], LAYERS[layer][:blend], path] })
+                    bitmaps.map { |layer, path| [layer_label(layer), LAYERS[layer][:ascii], LAYERS[layer][:blend], path] })
           bitmaps.each { |_l, path| File.delete(path) if File.exist?(path) }
           files << "#{base}.psd"
         end
@@ -459,15 +514,16 @@ module ContiRoom
             apply_visibility(model, saved_visibility)
             model.active_layer = active_tag if model.active_layer != active_tag
           ensure
-            view.camera = saved_camera
-            FileUtils.remove_entry(tmp) if tmp && File.directory?(tmp)
-            if saved_states
-              begin
-                Movable.restore(saved_states)
-                model.commit_operation
-              rescue StandardError
-                model.abort_operation
-              end
+            begin
+              view.camera = saved_camera if saved_camera
+              apply_hidden(original_hidden)
+              Movable.restore(saved_states) if saved_states
+              model.commit_operation if temporary_changes
+            rescue StandardError
+              model.abort_operation if temporary_changes
+              raise
+            ensure
+              FileUtils.remove_entry(tmp) if tmp && File.directory?(tmp)
             end
           end
         end
@@ -543,7 +599,11 @@ module ContiRoom
       origin = position_mm ? point_mm(position_mm) : view_center_point
       model.start_operation('인물 더미 추가', true)
       group = model.entities.add_group
-      group.name = "#{POSES[pose]} 인물 더미 #{(height_mm / 10).round}cm"
+      group.name = if I18n.en?
+                     "Figure dummy (#{{ 'stand' => 'standing', 'sit' => 'sitting', 'lie' => 'lying' }[pose]}) #{(height_mm / 10).round}cm"
+                   else
+                     "#{POSES[pose]} 인물 더미 #{(height_mm / 10).round}cm"
+                   end
       figure_boxes(pose).each { |dims| box(group.entities, *dims.map { |v| (v * s).mm }) }
       mat = model.materials[FIGURE_MATERIAL] || model.materials.add(FIGURE_MATERIAL)
       mat.color = Sketchup::Color.new(90, 150, 255)

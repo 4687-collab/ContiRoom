@@ -6,6 +6,7 @@ require 'securerandom'
 module ContiRoom
   DIR = __dir__.dup.force_encoding('UTF-8') unless defined?(DIR)
 end
+require File.join(ContiRoom::DIR, 'i18n')
 require File.join(ContiRoom::DIR, 'mcp_server')
 require File.join(ContiRoom::DIR, 'movable')
 require File.join(ContiRoom::DIR, 'studio')
@@ -75,6 +76,14 @@ module ContiRoom
       @dialog.add_action_callback('set_theme') do |_ctx, mode|
         guard { Sketchup.write_default(PREF, 'theme', mode.to_s) if THEMES.include?(mode.to_s) }
       end
+      @dialog.add_action_callback('set_lang') do |_ctx, lang|
+        guard do
+          if I18n::LANGS.include?(lang.to_s)
+            Sketchup.write_default(PREF, 'lang', lang.to_s)
+            on_ready
+          end
+        end
+      end
       @dialog.add_action_callback('save_settings') { |_ctx, json| guard { on_save_settings(JSON.parse(json.to_s)) } }
       @dialog.set_on_closed { shutdown }
       startup
@@ -102,7 +111,14 @@ module ContiRoom
 
     LOGGED = { 'text' => 'ai', 'tool' => 'tool', 'note' => 'note', 'error' => 'err' }.freeze
 
+    # AI 가 쓴 글(text)과 대화 기록(history)은 그대로 두고, 확장이 만드는 안내 문구만 지금 언어로 바꾼다.
+    TRANSLATED = %w[tool note error reset attached].freeze
+
     def emit(event)
+      if I18n.en? && TRANSLATED.include?(event[:kind].to_s)
+        event = event.dup
+        %i[text label note name].each { |key| event[key] = I18n.tr(event[key]) if event[key].is_a?(String) }
+      end
       kind = LOGGED[event[:kind].to_s]
       record(kind, event[:text] || event[:label]) if kind
       return unless @dialog && @dialog.visible?
@@ -252,7 +268,7 @@ module ContiRoom
       Agent::BACKENDS.each { |b| settings[b] = { cli: setting('cli', b), model: setting('model', b) } }
       projects = Store.projects
       emit(kind: 'init', backend: backend, cli: Agent.find_cli(backend, setting('cli')),
-           settings: settings, busy: busy? ? true : false, refine: refine?, theme: theme,
+           settings: settings, busy: busy? ? true : false, refine: refine?, theme: theme, lang: I18n.lang,
            projects: projects.keys, project: project, fields: projects[project] || {})
       emit(kind: 'history', log: @log, resumed: @session_id ? true : false) if changed
     end
@@ -296,8 +312,8 @@ module ContiRoom
 
     def on_new_project
       raise 'AI 가 작업 중일 때는 프로젝트를 만들 수 없습니다.' if busy?
-      input = UI.inputbox(['프로젝트(작품) 이름', '나라 / 지역', '시대', '장르 / 분위기'],
-                          ['', '한국', '현대', ''], '새 프로젝트')
+      input = UI.inputbox(['프로젝트(작품) 이름', '나라 / 지역', '시대', '장르 / 분위기'].map { |s| I18n.label(s) },
+                          ['', I18n.label('한국'), I18n.label('현대'), ''], I18n.label('새 프로젝트'))
       return unless input
       name = Store.safe_name(input[0])
       raise '프로젝트 이름이 비어 있습니다.' if name.empty?
@@ -323,10 +339,16 @@ module ContiRoom
       lines.join("\n") + "\n\n"
     end
 
+    # 영어 화면일 때 AI 에게 주는 언어 지시
+    LANG_NOTE = "[Language] The user's interface language is English. Write every reply to the user in English, " \
+                "and write suggest_next options, cut (scene) names, part names, prop names and tag names in English. " \
+                "When you are told to answer exactly '검수 완료' or '점검 완료', answer 'Review complete' or 'Check complete' instead.\n\n".freeze
+
     def intro
       text = "[작업 안내]\n#{Tools::GUIDE}\n#{style_block}"
       props = Studio.prop_names
       text << "[소품 보관함]\n#{props.first(80).join(', ')}\n\n" unless props.empty?
+      text << LANG_NOTE if I18n.en?
       text << "[사용자 요청]\n"
     end
 
@@ -367,6 +389,8 @@ module ContiRoom
         prompt << "[프로젝트 설정이 수정되었습니다. 이제부터 이것을 따르세요.]\n#{style_block}"
       end
       @style_changed = false
+      # 대화 도중에 언어를 바꿔도 따라오도록 매번 짧게 알려 준다.
+      prompt << "(Reply in English.)\n" if I18n.en? && !@session_id.nil?
       @user_text = text.dup
       if !images.empty? && backend == 'codex'
         @user_text << "\n\n(참고 이미지 #{images.length}장을 첨부했습니다.)"
@@ -399,6 +423,7 @@ module ContiRoom
       when 'check_model' then '마무리 점검 중 (뒤집힌 면, 겹친 면)'
       when 'make_movable' then "움직이는 부품 등록: #{ev['input']['name']}"
       when 'set_state' then '부품 움직이는 중'
+      when 'set_clock' then "시계 맞추는 중: #{ev['input']['time']}"
       when 'save_project_style' then '프로젝트 스타일 기록 중'
       when 'Read' then '참고 이미지 보는 중'
       end
@@ -472,7 +497,7 @@ module ContiRoom
       @turn_modeled ||= @finishing
       @finishing = false
       review = !@turn_error && !@stopped && @turn_modeled && @refine_left.to_i > 0 &&
-               !@last_text.include?('검수 완료')
+               !@last_text.include?('검수 완료') && @last_text !~ /review complete/i
       if review
         round = REFINE_ROUNDS - @refine_left + 1
         @refine_left -= 1
@@ -515,19 +540,25 @@ module ContiRoom
       last = psd ? 2400 : 3000 if last <= 0
       last_kind = kinds.include?(pref('export_kind', '').to_s) ? pref('export_kind', '').to_s : kinds.first
       range = "#{Studio::MIN_SIZE}~#{Studio::MAX_SIZE}"
-      prompts = ["이미지 크기: 긴 변 픽셀 (#{range})"]
+      prompts = [I18n.en? ? "Image size: long side in pixels (#{range})" : "이미지 크기: 긴 변 픽셀 (#{range})"]
+      shown = kinds.map { |k| I18n.label(k) }
       defaults = [last.to_s]
       lists = ['']
       unless psd
-        prompts << '내보낼 종류'
-        defaults << last_kind
-        lists << kinds.join('|')
+        prompts << I18n.label('내보낼 종류')
+        defaults << I18n.label(last_kind)
+        lists << shown.join('|')
       end
-      input = UI.inputbox(prompts, defaults, lists, psd ? 'PSD 로 컷 내보내기' : 'PNG 로 컷 내보내기')
-      return unless input
-      size = input[0].to_s[/\d+/].to_i
+      input = UI.inputbox(prompts, defaults, lists, I18n.label(psd ? 'PSD 로 컷 내보내기' : 'PNG 로 컷 내보내기'))
+      unless input
+        emit(kind: 'note', text: '컷 내보내기를 취소했습니다.')
+        return
+      end
+      raw = input[0].to_s.strip
+      match = raw.match(/\A([0-9]+|[0-9]{1,3},[0-9]{3})(?:\s*px)?\z/i)
+      size = match ? match[1].delete(',').to_i : 0
       raise "이미지 크기는 #{range} 사이의 숫자로 적어 주세요." unless size.between?(Studio::MIN_SIZE, Studio::MAX_SIZE)
-      kind = psd ? kinds.first : input[1].to_s
+      kind = psd ? kinds.first : (kinds[shown.index(input[1].to_s) || 0])
       Sketchup.write_default(PREF, 'export_size', size)
       Sketchup.write_default(PREF, 'export_kind', kind) unless psd
       dir, files = Studio.export_cuts('format' => format, 'size' => size, 'layers' => EXPORT_KINDS[kind],
@@ -567,7 +598,7 @@ module ContiRoom
       ent = Sketchup.active_model.selection.first
       raise '보관할 물체(그룹이나 컴포넌트)를 먼저 선택해 주세요.' unless ent
       default = ent.respond_to?(:name) ? ent.name.to_s : ''
-      input = UI.inputbox(['소품 이름'], [default], '소품 보관함에 저장')
+      input = UI.inputbox([I18n.label('소품 이름')], [default], I18n.label('소품 보관함에 저장'))
       return unless input
       emit(kind: 'note', text: "'#{Studio.save_prop(ent, input[0])}' 소품을 보관함에 저장했습니다. 다른 배경에서 \"#{Store.safe_name(input[0])} 놓아 줘\"라고 하면 됩니다.")
     end
@@ -579,7 +610,7 @@ module ContiRoom
     end
 
     def on_pick_image
-      path = UI.openpanel('참고 이미지 선택', '', 'Images|*.png;*.jpg;*.jpeg;*.webp;*.gif||')
+      path = UI.openpanel(I18n.label('참고 이미지 선택'), '', 'Images|*.png;*.jpg;*.jpeg;*.webp;*.gif||')
       return unless path
       ext = File.extname(path).downcase
       raise '이미지 파일(png, jpg, webp, gif)만 첨부할 수 있습니다.' unless %w[.png .jpg .jpeg .webp .gif].include?(ext)

@@ -6,7 +6,7 @@ Webtoon backgrounds made by talking. Chat-to-scene modeling for SketchUp.
 
 ContiRoom is a SketchUp extension that opens a chat panel inside SketchUp. You describe a scene in plain words, and an AI (Claude Code or Codex) builds it directly in the model you have open.
 
-> The chat panel and the user guide are currently in Korean only. Button names below are shown in Korean with an English gloss. You can chat with the AI in any language.
+> The chat panel is available in Korean and English: open `설정` (Settings) and set `언어 / Language` to English. The user guide is currently in Korean only.
 
 ## Requirements
 
@@ -24,29 +24,31 @@ ContiRoom is a SketchUp extension that opens a chat panel inside SketchUp. You d
 
 - When the chat panel opens, the AI asks what you want to build. Press a starter button (studio apartment, classroom, and so on) or describe it yourself. If the request is vague, the AI asks a few questions first. At the end of each answer it suggests next steps as buttons.
 - Select an object and say something like "make this bigger".
-- Attach reference images with the `이미지` (Image) button or by pasting.
+- Attach reference images with the `Image` button or by pasting.
 - Each AI tool call is one undo step (Ctrl+Z).
 
 ### Features for webtoon work
 
 | Feature | How to use |
 | --- | --- |
-| Project settings | `설정` (Settings) → `새 프로젝트` (New project). Set country, era, mood, detail level, default cut ratio, line weight, and a style sheet once. Every background in that project follows them without asking again |
+| Project settings | `Settings` → `New project`. Set country, era, mood, detail level, default cut ratio, line weight, and a style sheet once. Every background in that project follows them without asking again |
 | Save a cut | "Save a cut looking up at the door from the bed" / "Suggest cut angles" → sets the camera and saves it as a Scene |
-| Cut ratio | `컷 비율` (Cut ratio) list → a frame of that ratio appears in the view and applies to saving and exporting |
-| Export cuts | `컷 내보내기` (Export cuts) list → choose the image size (long side, 800–6000 px). Each cut is exported as two line layers (hidden line, profile) and three color layers (flat color, texture, shadow), as separate PNGs or as one layered PSD (in a `filename_컷` folder next to the model file) |
-| Figure dummy | `인물 더미` (Figure dummy) list → a 170 cm mannequin, standing / sitting / lying |
-| Movable parts | Doors, drawers, lights, and screens are built so they can open, close, and switch on or off. Say "open the door", or press `열기·켜기` (Open / Switch) and click the part in the view. The state is remembered per cut |
+| Cut ratio | `Cut ratio` list → a frame of that ratio appears in the view and applies to saving and exporting |
+| Export cuts | `Export cuts` list → choose the image size (long side, 800–6000 px). Each cut is exported as two line layers (hidden line, profile) and three color layers (flat color, texture, shadow), as separate PNGs or as one layered PSD (in a `filename_컷` folder next to the model file) |
+| Figure dummy | `Figure dummy` list → a 170 cm mannequin, standing / sitting / lying |
+| Movable parts | Doors, drawers, lights, screens, curtains and blinds are built so they can open, close, and switch on or off. Say "open the door" or "draw back the curtains", or press `Open / Switch` and click the part in the view. The state is remembered per cut |
+| Swappable states | Change clock hands ("set the wall clock to 3:20"), the view outside the window (season, weather), and bedding and props (tidy / messy) by asking |
 | Finishing check | After modeling, reversed faces are fixed automatically and overlapping faces are found and repaired |
-| Time of day | `시간대` (Time of day) list → morning, noon, afternoon, sunset, night |
-| Prop library | Select an object and press `소품 보관` (Save prop). In another scene, say "place the wooden desk" |
+| Time of day | `Time of day` list → morning, noon, afternoon, sunset, night |
+| Prop library | Select an object and press `Save prop`. In another scene, say "place the wooden desk" |
 | Variants | "Make a messy version of this room too" → the original is kept, and versions are split using tags and scenes |
 | Match a storyboard | Attach a storyboard image and say "set up this composition" |
 | Model cleanup | "The file is heavy, clean it up" → removes unused items and lists heavy components |
 | Auto backup | For saved files, a copy is written to a `filename_백업` folder before the AI changes anything (once every 10 minutes, latest 10 kept) |
 | Resume chat | Chats are stored per model file, so they continue the next time you open that file (saved files only) |
-| Double check | Turn on `더블체크` in Settings and the AI reviews and fixes its own result two more times (uses more quota) |
+| Double check | Turn on `Double check` in Settings and the AI reviews and fixes its own result two more times (uses more quota) |
 | Theme | In Settings: light (default) / dark / follow system |
+| Language | In Settings: 한국어 / English. In English, the panel and the AI's replies are in English |
 
 In Settings you can also change the AI type (Claude Code / Codex), the executable path, and the model. The default is Claude Code. Changing the AI type or the project starts a new chat.
 
@@ -58,8 +60,9 @@ Project settings, props, and chat history are stored in `%APPDATA%/ContiRoom` (M
 | --- | --- |
 | `contiroom/main.rb` | Menu, chat panel (HtmlDialog), timer loop |
 | `contiroom/mcp_server.rb` | Local MCP server running inside SketchUp (127.0.0.1, random port, new token each run) |
-| `contiroom/tools.rb` | The 18 tools given to the AI, and its working guide |
-| `contiroom/movable.rb` | Movable parts (hinge, slide, switch) and the click tool |
+| `contiroom/tools.rb` | The 19 tools given to the AI, and its working guide |
+| `contiroom/movable.rb` | Movable parts (hinge, slide, switch, stretch, swap) and the click tool |
+| `contiroom/i18n.rb` | English translations of the panel messages |
 | `contiroom/studio.rb` | Cut saving and export, figure dummy, time of day, prop library, cleanup, project storage |
 | `contiroom/agent.rb` | Runs `claude -p` or `codex exec` headless and reads the output |
 | `contiroom/ui/chat.html` | Chat UI |

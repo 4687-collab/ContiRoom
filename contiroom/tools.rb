@@ -36,7 +36,13 @@ sketchup 도구로 지금 열려 있는 모델을 직접 수정하세요. 코드
 - 여닫이는 경첩 쪽 모서리가 pivot 입니다. 등록한 뒤 set_state 로 한 번 끝까지 열어 screenshot 으로 방향이 맞는지(벽이나 가구를 뚫고 지나가지 않는지) 확인하고, 틀렸으면 먼저 set_state 값 0으로 닫고 나서 max 의 부호를 바꿔 다시 등록하세요. 재등록 시 현재 모습이 새 닫힘 기준입니다. 확인 뒤 닫아 두세요.
 - 같은 컴포넌트를 복사해 놓은 가구(같은 정의를 공유)의 서랍이나 문은 함께 움직입니다. 따로 움직여야 하면 그 가구를 make_unique 로 고유하게 만든 뒤 각각 등록하세요.
 - switch 로 등록할 그룹 안의 면에는 재질을 직접 칠하지 마세요(그룹에 입히는 켜짐/꺼짐 색이 보여야 합니다).
-- 사용자가 "문 열어 줘", "불 켜 줘", "서랍 조금만 열어 줘"라고 하면 set_state 를 쓰세요. save_cut 은 그 순간의 부품 상태를 컷과 함께 기억하고, 내보낼 때 컷마다 그 상태로 찍습니다.
+- 커튼, 블라인드, 롤스크린은 stretch 로 등록하세요. 다 친(가린) 모습으로 만들고, pivot_mm 은 걷어도 제자리에 남는 쪽(커튼은 벽 쪽 끝, 블라인드는 위쪽 끝)의 한 점, axis 는 pivot 에서 반대쪽 끝을 향하는 방향, max 는 다 걷었을 때 남는 길이의 비율(커튼 0.15~0.25, 블라인드 0.05~0.1)입니다. 양쪽으로 갈라지는 커튼은 좌우를 따로 등록하세요. 값 0 이 친 상태, 1 이 걷은 상태입니다.
+- 벽시계와 탁상시계는 시침과 분침을 각각 따로 그룹으로 만들고, 둘 다 12시를 가리키는 모습에서 hinge 로 등록하세요. 이름에 반드시 "시침", "분침"을 넣고(예: "거실 시계 시침". 영어로 이름을 지을 때는 "hour hand", "minute hand"), pivot_mm 은 시계 중심, axis 는 시계 면에 수직인 방향, max 는 360 또는 -360 입니다. 등록 뒤 set_clock 으로 3시를 맞춰 screenshot 으로 시계 방향이 맞는지 확인하고, 반대로 돌면 값 0 으로 되돌린 뒤 max 부호를 바꿔 다시 등록하세요. 사용자가 시간을 말하면 set_clock 을 쓰세요.
+- 상태를 통째로 바꿔 끼우는 것은 swap 으로 등록하세요. 부품 그룹 하나 안에 선택지마다 이름 붙인 그룹을 하나씩 만들고(예: "정돈", "흐트러짐") 그 부품을 swap 으로 등록하면 한 번에 하나만 보입니다. 첫 번째 그룹이 기본 상태입니다.
+  - 창밖 풍경: 창이 있는 방에는 창 바깥에 풍경 판(하늘, 먼 건물이나 나무, 땅)을 세우고, 사용자가 계절이나 날씨를 말하면 선택지를 나눠 만드세요(예: "맑음", "비", "눈", "밤" 또는 "봄", "여름", "가을", "겨울"). 하늘 색, 나무 색과 잎의 유무, 쌓인 눈처럼 눈에 띄는 차이를 주세요.
+  - 침구와 소품: 침대 이불과 베개, 책상 위 물건, 소파 쿠션처럼 흐트러질 수 있는 것은 사용자가 원하면 "정돈"과 "흐트러짐" 두 선택지로 만드세요. 흐트러진 쪽은 이불을 접어 젖히고, 베개를 비스듬히 두고, 물건을 어긋나게 놓는 식으로 만듭니다.
+  - 바꿀 때는 set_state 에 option 으로 선택지 이름을 주세요.
+- 사용자가 "문 열어 줘", "불 켜 줘", "서랍 조금만 열어 줘", "커튼 걷어 줘"라고 하면 set_state 를 쓰세요. save_cut 은 그 순간의 부품 상태를 컷과 함께 기억하고, 내보낼 때 컷마다 그 상태로 찍습니다.
 
 웹툰 컷
 - 사용자가 컷이나 앵글을 말하면("침대에서 문 쪽을 올려다보는 컷") save_cut 으로 카메라를 잡아 장면으로 저장하세요. 눈높이는 서 있으면 약 1500mm, 앉으면 약 1100mm, 로우앵글은 300~600mm 입니다. 실내는 fov 45~60, 인물 중심 컷은 30~40 이 자연스럽습니다. 돌려받은 이미지를 보고 구도를 고치세요.
@@ -179,16 +185,16 @@ sketchup 도구로 지금 열려 있는 모델을 직접 수정하세요. 코드
       },
       {
         name: 'make_movable',
-        description: '그룹이나 컴포넌트를 움직이는 부품으로 등록한다. 등록한 뒤에는 set_state 나 사용자의 클릭으로 열고 닫거나 켜고 끌 수 있다. 등록하는 순간의 모습이 닫힌(꺼진) 상태(값 0)다. hinge: 경첩 축을 중심으로 회전(여닫이문, 창, 가구 문, 덮개). slide: 한 방향으로 이동(서랍, 미닫이, 의자). switch: 켜짐/꺼짐 색 바꾸기(전구, 조명 갓, 화면, 간판).',
+        description: '그룹이나 컴포넌트를 움직이는 부품으로 등록한다. 등록한 뒤에는 set_state 나 사용자의 클릭으로 열고 닫거나 켜고 끌 수 있다. 등록하는 순간의 모습이 닫힌(꺼진) 상태(값 0)다. hinge: 경첩 축을 중심으로 회전(여닫이문, 창, 가구 문, 덮개). slide: 한 방향으로 이동(서랍, 미닫이, 의자). switch: 켜짐/꺼짐 색 바꾸기(전구, 조명 갓, 화면, 간판). stretch: 한 점을 붙잡고 한 방향으로 줄어듦(커튼, 블라인드). swap: 부품 안의 이름 붙은 그룹 중 하나만 보이게 바꿔 끼움(창밖 풍경, 정돈/흐트러짐).',
         inputSchema: {
           type: 'object',
           properties: {
             entity_id: { type: 'integer', description: '부품의 id. 문짝이나 서랍 하나만 따로 묶인 그룹이어야 한다' },
-            kind: { type: 'string', enum: %w[hinge slide switch] },
+            kind: { type: 'string', enum: %w[hinge slide switch stretch swap] },
             name: { type: 'string', description: '사용자가 부를 이름 (예: "현관문", "책상 첫째 서랍", "천장등")' },
-            pivot_mm: { type: 'array', items: { type: 'number' }, description: 'hinge 전용. 경첩 선 위의 한 점 [x, y, z] mm, 모델 좌표' },
-            axis: { type: 'array', items: { type: 'number' }, description: 'hinge: 회전축 방향(문은 보통 [0, 0, 1]). slide: 열리는 방향. 모델 좌표의 방향 벡터' },
-            max: { type: 'number', description: 'hinge: 활짝 열었을 때 각도(도). 부호로 회전 방향을 정한다. 기본 90. slide: 끝까지 열었을 때 이동 거리 mm' },
+            pivot_mm: { type: 'array', items: { type: 'number' }, description: 'hinge: 경첩 선 위의 한 점. stretch: 걷어도 제자리에 남는 쪽의 한 점. [x, y, z] mm, 모델 좌표' },
+            axis: { type: 'array', items: { type: 'number' }, description: 'hinge: 회전축 방향(문은 보통 [0, 0, 1]). slide: 열리는 방향. stretch: 줄어드는 방향의 축(pivot 에서 반대쪽 끝을 향하는 방향). 모델 좌표의 방향 벡터' },
+            max: { type: 'number', description: 'hinge: 활짝 열었을 때 각도(도). 부호로 회전 방향을 정한다. 기본 90. slide: 끝까지 열었을 때 이동 거리 mm. stretch: 다 걷었을 때 남는 길이의 비율(0.03~0.9, 기본 0.15)' },
             on_color: { type: 'array', items: { type: 'integer' }, description: 'switch 전용. 켜졌을 때 색 [r, g, b]' },
             off_color: { type: 'array', items: { type: 'integer' }, description: 'switch 전용. 꺼졌을 때 색 [r, g, b]' }
           },
@@ -197,14 +203,27 @@ sketchup 도구로 지금 열려 있는 모델을 직접 수정하세요. 코드
       },
       {
         name: 'set_state',
-        description: '움직이는 부품을 열고 닫거나 켜고 끈다.',
+        description: '움직이는 부품을 열고 닫거나, 켜고 끄거나, 걷고 치거나, 다른 선택지로 바꾼다.',
         inputSchema: {
           type: 'object',
           properties: {
-            target: { type: 'string', description: '부품 id, 이름의 일부(예: "서랍"), 종류(hinge / slide / switch), 또는 "all"' },
-            value: { type: 'number', description: '0 = 닫힘/꺼짐, 1 = 활짝 열림/켜짐. 0.3 처럼 조금만 열 수도 있다' }
+            target: { type: 'string', description: '부품 id, 이름의 일부(예: "서랍"), 종류(hinge / slide / switch / stretch / swap), 또는 "all"' },
+            value: { type: 'number', description: '0 = 닫힘/꺼짐/커튼 친 상태, 1 = 활짝 열림/켜짐/커튼 걷은 상태. 0.3 처럼 조금만 열 수도 있다' },
+            option: { type: 'string', description: 'swap 전용. 보여 줄 선택지 이름(예: "흐트러짐", "겨울"). 주면 value 는 무시한다' }
           },
-          required: %w[target value]
+          required: %w[target]
+        }
+      },
+      {
+        name: 'set_clock',
+        description: '시계 바늘을 시간에 맞춘다. 이름에 "시침", "분침"(영어 이름이면 hour, minute)이 들어간 hinge 부품을 돌린다.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            time: { type: 'string', description: '맞출 시간. "15:30" 처럼 시:분' },
+            target: { type: 'string', description: '시계가 여러 개일 때 이름의 일부(예: "거실 시계"). 생략하면 모든 시계' }
+          },
+          required: %w[time]
         }
       },
       {
@@ -296,10 +315,30 @@ sketchup 도구로 지금 열려 있는 모델을 직접 수정하세요. 코드
         ok("움직이는 부품으로 등록했습니다: #{JSON.generate(Movable.register(ent, args))}")
       when 'set_state'
         return [[text('부품 이름이나 id를 입력하세요. 전체는 all을 사용하세요.')], true] if args['target'].to_s.strip.empty?
-        return [[text('상태 값은 0에서 1 사이의 숫자로 입력하세요.')], true] unless args['value'].is_a?(Numeric)
+        option = args['option'].to_s.strip
+        return [[text('상태 값은 0에서 1 사이의 숫자로 입력하세요. swap 부품은 option 에 선택지 이름을 주세요.')], true] unless args['value'].is_a?(Numeric) || !option.empty?
         parts = Movable.find(args['target'])
         return [[text("'#{args['target']}'에 해당하는 움직이는 부품이 없습니다. list_movables 로 확인하세요.")], true] if parts.empty?
-        ok(JSON.generate(Movable.set(parts, args['value'])))
+        if option.empty?
+          ok(JSON.generate(Movable.set(parts, args['value'])))
+        else
+          swaps = parts.select { |e| e.get_attribute(Movable::DICT, 'kind') == 'swap' && Movable.option_index(e, option) }
+          return [[text("'#{option}' 선택지가 있는 swap 부품이 없습니다. list_movables 로 선택지 이름을 확인하세요.")], true] if swaps.empty?
+          model = Sketchup.active_model
+          model.start_operation('바꿔 끼우기', true)
+          begin
+            swaps.each { |e| Movable.apply(e, Movable.option_index(e, option)) }
+            model.commit_operation
+          rescue StandardError
+            model.abort_operation
+            raise
+          end
+          ok(JSON.generate(swaps.map { |e| Movable.describe(e) }))
+        end
+      when 'set_clock'
+        match = args['time'].to_s.strip.match(/\A(\d{1,2})\s*[:시]\s*(\d{1,2})?/)
+        return [[text('time 은 "15:30" 처럼 시:분으로 적어 주세요.')], true] unless match && match[1].to_i < 24 && match[2].to_i < 60
+        ok(JSON.generate(Movable.set_clock(match[1].to_i, match[2].to_i, args['target'])))
       when 'list_movables' then ok(JSON.pretty_generate(Movable.all.map { |e| Movable.describe(e) }))
       when 'save_project_style'
         return [[text('지금은 프로젝트가 선택되어 있지 않아 저장할 수 없습니다. 사용자에게 설정에서 프로젝트를 만들라고 안내하세요.')], true] unless on_save_style
