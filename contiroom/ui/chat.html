@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>콘티룸</title>
+<style>
+  /* 팔레트: 먹 #090c16 / 그늘 #1f2c45 / 중간 #53698d / 빛 #b9c9df / 진홍 #c8324f / 청록 #3fb6a8. 기본은 라이트, data-theme="dark" 가 다크 */
+  :root { --r: 8px; --red: #c8324f; --teal: #3fb6a8;
+    --bg: #eef2f8; --surface: #ffffff; --field: #ffffff; --line: #b9c9df; --text: #090c16; --dim: #53698d; --placeholder: #8a9bb8;
+    --accent-text: #1c7f74; --hover: rgba(83, 105, 141, .14); --user: #1f2c45; --note: #dfe7f2; color-scheme: light; }
+  html[data-theme="dark"] { --bg: #090c16; --surface: #1f2c45; --field: #090c16; --line: #53698d; --text: #b9c9df; --dim: rgba(185, 201, 223, .68); --placeholder: #53698d;
+    --accent-text: #3fb6a8; --hover: rgba(83, 105, 141, .35); --user: #53698d; --note: #1f2c45; color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { font: 14px/1.5 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: var(--text); background: var(--bg); display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 6px; padding: 8px 10px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  header strong { flex: 1; font-size: 14px; }
+  button { font: inherit; line-height: 1.3; border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: var(--r); padding: 4px 10px; cursor: pointer; white-space: nowrap; }
+  button:hover { background: var(--hover); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--teal); border-color: var(--teal); color: #090c16; font-weight: bold; }
+  button.primary:hover { background: #55c7b9; }
+  button.danger { background: var(--red); border-color: var(--red); color: #fff; font-weight: bold; }
+  button.danger:hover { background: #d8475f; }
+  input, select, textarea { font: inherit; color: var(--text); background: var(--field); border: 1px solid var(--line); border-radius: var(--r); outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--teal); }
+  option { background: var(--surface); color: var(--text); }
+  ::placeholder { color: var(--placeholder); }
+  #settings { display: none; padding: 10px; background: var(--surface); border-bottom: 1px solid var(--line); max-height: 70%; overflow-y: auto; }
+  #settings label { display: block; font-size: 12px; color: var(--dim); margin-top: 6px; }
+  #settings input, #settings select { width: 100%; padding: 5px 7px; }
+  #settings .row { margin-top: 10px; text-align: right; }
+  #settings textarea { display: block; width: 100%; height: 110px; font-size: 13px; padding: 5px 7px; resize: vertical; }
+  #settings .inline { display: flex; align-items: stretch; gap: 6px; }
+  #settings .inline select { flex: 1; min-width: 0; }
+  #settings .check { display: flex; align-items: flex-start; font-size: 13px; color: var(--text); margin-top: 10px; }
+  #settings .check input { width: auto; margin: 3px 6px 0 0; accent-color: var(--teal); }
+  #settings h4 { margin: 14px 0 0; font-size: 13px; color: var(--accent-text); }
+  #settings h4:first-child { margin-top: 0; }
+  #tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 7px 10px; background: var(--surface); border-bottom: 1px solid var(--line); }
+  #tools button, #tools select { font-size: 12px; line-height: 1.3; width: 100%; height: 28px; margin: 0; padding: 0 8px; text-align: left; }
+  #tools select { padding: 0 2px 0 5px; }
+  #project { grid-column: 1 / -1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--dim); }
+  #project:empty { display: none; }
+  .note { clear: both; font-size: 12px; color: var(--dim); background: var(--note); border-radius: var(--r); padding: 6px 10px; margin: 0 0 8px; white-space: pre-wrap; word-wrap: break-word; }
+  .pick { display: inline-block; max-width: 100%; white-space: normal; overflow-wrap: anywhere; font: inherit; font-size: 13px; background: transparent; border: 1px solid var(--teal); color: var(--accent-text); border-radius: var(--r); padding: 4px 11px; margin: 0 6px 6px 0; cursor: pointer; }
+  .pick:hover { background: rgba(63, 182, 168, .16); }
+  #starters { clear: both; padding: 2px 0 8px; }
+  #suggest { padding: 0 10px; max-height: 22vh; overflow-y: auto; }
+  #suggest .pick { margin-top: 6px; margin-bottom: 0; }
+  #notice { display: none; padding: 8px 10px; background: rgba(200, 50, 79, .18); border-bottom: 1px solid var(--red); font-size: 13px; }
+  #log { flex: 1; overflow-y: auto; padding: 12px 10px; }
+  .msg { max-width: 88%; padding: 8px 11px; border-radius: 12px; margin-bottom: 8px; white-space: pre-wrap; word-wrap: break-word; clear: both; }
+  .user { float: right; background: var(--user); color: #fff; border-bottom-right-radius: 3px; }
+  .ai { float: left; background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 3px; }
+  .err { float: left; background: rgba(200, 50, 79, .15); border: 1px solid var(--red); color: var(--text); }
+  .err:before { content: "오류  "; font-weight: bold; color: var(--red); }
+  .tool { clear: both; font-size: 12px; color: var(--dim); margin: 0 0 6px 4px; }
+  .tool:before { content: "▸ "; color: var(--accent-text); }
+  #working { display: none; clear: both; font-size: 12px; color: var(--accent-text); padding: 2px 4px 8px; }
+  #chips { padding: 0 10px; }
+  .chip { display: inline-block; font-size: 12px; background: var(--field); border: 1px solid var(--line); border-radius: var(--r); padding: 2px 8px; margin: 6px 6px 0 0; }
+  .chip a { margin-left: 6px; color: var(--dim); cursor: pointer; text-decoration: none; }
+  #wrap { background: var(--surface); border-top: 1px solid var(--line); }
+  footer { display: flex; align-items: stretch; gap: 6px; padding: 8px 10px 10px; }
+  footer textarea { flex: 1; min-width: 0; resize: none; height: 62px; padding: 7px 9px; border-radius: var(--r); }
+  footer button { align-self: flex-end; height: 30px; }
+</style>
+</head>
+<body>
+<header>
+  <strong>콘티룸</strong>
+  <button id="btnNew" title="대화를 새로 시작">새 채팅</button>
+  <button id="btnSettings">설정</button>
+</header>
+<div id="settings">
+  <h4>프로젝트 (작품)</h4>
+  <label>같은 프로젝트의 배경들은 아래 스타일을 따라 한 작품처럼 만들어져요</label>
+  <div class="inline">
+    <select id="setProject"></select>
+    <button id="btnNewProject">새 프로젝트</button>
+  </div>
+  <div id="projectFields">
+    <label>나라 / 지역</label>
+    <input id="pfCountry" type="text" placeholder="예: 한국, 일본, 중세 유럽풍 가상 왕국">
+    <label>시대</label>
+    <input id="pfEra" type="text" placeholder="예: 현대, 1990년대, 조선 후기, 근미래">
+    <label>장르 / 분위기</label>
+    <input id="pfMood" type="text" placeholder="예: 학원 로맨스, 밝고 따뜻하게 / 스릴러, 어둡고 낡은 느낌">
+    <label>디테일 수준</label>
+    <select id="pfDetail">
+      <option value="simple">간단하게 (큰 형태 위주)</option>
+      <option value="normal">보통</option>
+      <option value="fine">세밀하게 (소품과 몰딩까지)</option>
+    </select>
+    <label>기본 컷 비율</label>
+    <select id="pfRatio">
+      <option value="">정하지 않음 (창 비율)</option>
+      <option value="16:9">16:9 가로 와이드</option>
+      <option value="4:3">4:3 가로</option>
+      <option value="1:1">1:1 정사각</option>
+      <option value="3:4">3:4 세로</option>
+      <option value="9:16">9:16 세로로 길게</option>
+      <option value="1:2">1:2 세로로 아주 길게</option>
+    </select>
+    <label>내보낼 때 선 굵기</label>
+    <select id="pfLine">
+      <option value="thin">얇게</option>
+      <option value="normal">보통</option>
+      <option value="bold">외곽선 굵게</option>
+    </select>
+    <label>스타일 시트 (색, 재질, 치수 기준. 비워 두면 AI 가 첫 배경을 만들며 채워요)</label>
+    <textarea id="setStyle" placeholder="예: 벽은 아이보리(#F2EBDD), 가구는 따뜻한 원목 톤"></textarea>
+  </div>
+  <h4>화면</h4>
+  <label>화면 테마 (고르면 바로 바뀌어요)</label>
+  <select id="setTheme">
+    <option value="light">라이트</option>
+    <option value="dark">다크</option>
+    <option value="system">시스템 설정에 따름</option>
+  </select>
+  <h4>AI</h4>
+  <label class="check"><input id="setRefine" type="checkbox"> 더블체크: 만든 뒤 AI 가 스스로 2번 더 검수하고 고치기 (사용량 많이 씀)</label>
+  <label>AI 종류</label>
+  <select id="setBackend">
+    <option value="claude">Claude Code (claude)</option>
+    <option value="codex">Codex (codex, ChatGPT 계정)</option>
+  </select>
+  <label>실행 파일 경로 (비우면 자동으로 찾음)</label>
+  <input id="setCli" type="text" spellcheck="false">
+  <label>모델 (비우면 그 AI 의 기본값)</label>
+  <input id="setModel" type="text" spellcheck="false">
+  <div class="row"><button id="btnSave" class="primary">저장</button></div>
+</div>
+<div id="tools">
+  <span id="project"></span>
+  <select id="selExport" title="저장된 컷(장면)을 선 / 색 / 그림자로 나눠 내보내기">
+    <option value="">컷 내보내기</option>
+    <option value="png">PNG (선 / 색 / 그림자 따로)</option>
+    <option value="psd">PSD (레이어 한 파일)</option>
+  </select>
+  <select id="selRatio" title="컷 비율. 화면에 틀이 표시돼요">
+    <option value="">컷 비율</option>
+    <option value="free">자유 (창 비율)</option>
+    <option value="16:9">16:9 가로 와이드</option>
+    <option value="4:3">4:3 가로</option>
+    <option value="1:1">1:1 정사각</option>
+    <option value="3:4">3:4 세로</option>
+    <option value="9:16">9:16 세로로 길게</option>
+    <option value="1:2">1:2 세로로 아주 길게</option>
+  </select>
+  <select id="selDummy" title="170cm 인물 더미를 화면 가운데에 놓기">
+    <option value="">인물 더미</option>
+    <option value="stand">서 있는 더미</option>
+    <option value="sit">앉은 더미</option>
+    <option value="lie">누운 더미</option>
+  </select>
+  <button id="btnToggle" title="문, 서랍, 조명을 클릭해서 열고 닫거나 켜고 끄기">열기·켜기</button>
+  <button id="btnProp" title="선택한 물체를 소품 보관함에 저장">소품 보관</button>
+  <select id="selTime" title="그림자와 밝기">
+    <option value="">시간대</option>
+    <option value="morning">아침</option>
+    <option value="noon">한낮</option>
+    <option value="afternoon">오후</option>
+    <option value="sunset">해질녘</option>
+    <option value="night">밤</option>
+    <option value="off">그림자 끄기</option>
+  </select>
+</div>
+<div id="notice"></div>
+<div id="log">
+  <div id="welcome">
+    <div class="msg ai">안녕하세요! 어떤 배경을 만들고 싶으세요?
+아래에서 고르거나, 만들고 싶은 공간을 편하게 말해 주세요. 제가 몇 가지 여쭤보고 같이 만들어 갈게요.</div>
+    <div id="starters"></div>
+  </div>
+  <div id="working">작업 중…</div>
+</div>
+<div id="wrap">
+  <div id="suggest"></div>
+  <div id="chips"></div>
+  <footer>
+    <textarea id="input" placeholder="메시지 입력 (Enter 전송, Shift+Enter 줄바꿈)"></textarea>
+    <button id="btnImage" title="참고 이미지 첨부">이미지</button>
+    <button id="btnSend" class="primary">전송</button>
+  </footer>
+</div>
+<script>
+var CM = (function () {
+  var busy = false, images = [], settings = {};
+  function fillSettings() {
+    var s = settings[$('setBackend').value] || {};
+    $('setCli').value = s.cli || '';
+    $('setModel').value = s.model || '';
+  }
+  function $(id) { return document.getElementById(id); }
+  var log = $('log'), working = $('working'), input = $('input');
+
+  var STARTERS = ['원룸', '교실', '카페', '사무실', '편의점', '거실', '골목길', '가지고 있는 배경 고치기'];
+  function add(cls, text) {
+    var el = document.createElement('div');
+    el.className = cls;
+    el.textContent = text;
+    log.insertBefore(el, working);
+    log.scrollTop = log.scrollHeight;
+  }
+  function picks(box, options, toText) {
+    box.innerHTML = '';
+    options.forEach(function (opt) {
+      var b = document.createElement('button');
+      b.className = 'pick';
+      b.type = 'button';
+      b.textContent = opt;
+      b.onclick = function () { if (!busy) { say(toText ? toText(opt) : opt); } };
+      box.appendChild(b);
+    });
+  }
+  function say(text) {
+    add('msg user', text);
+    $('suggest').innerHTML = '';
+    sketchup.send(JSON.stringify({ text: text, images: [] }));
+  }
+  function clearChat() {
+    var nodes = log.querySelectorAll('#log > .msg, #log > .tool, #log > .note');
+    for (var i = 0; i < nodes.length; i++) { log.removeChild(nodes[i]); }
+    $('suggest').innerHTML = '';
+    $('welcome').style.display = 'block';
+  }
+  function setBusy(v) {
+    busy = v;
+    working.style.display = v ? 'block' : 'none';
+    $('btnSend').textContent = v ? '중지' : '전송';
+    $('btnSend').className = v ? 'danger' : 'primary';
+    $('btnNew').disabled = v;
+    $('btnSave').disabled = v;
+    $('setProject').disabled = v;
+    $('btnNewProject').disabled = v;
+    var tb = document.querySelectorAll('#tools button, #tools select');
+    for (var i = 0; i < tb.length; i++) { tb[i].disabled = v; }
+    log.scrollTop = log.scrollHeight;
+  }
+  function renderChips() {
+    var box = $('chips');
+    box.innerHTML = '';
+    images.forEach(function (img, i) {
+      var chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.textContent = img.name;
+      var x = document.createElement('a');
+      x.textContent = '✕';
+      x.onclick = function () { images.splice(i, 1); renderChips(); };
+      chip.appendChild(x);
+      box.appendChild(chip);
+    });
+  }
+  function send() {
+    if (busy) { sketchup.stop(); return; }
+    var text = input.value.replace(/^\s+|\s+$/g, '');
+    if (!text && !images.length) { return; }
+    add('msg user', text + (images.length ? '\n[이미지 ' + images.length + '장]' : ''));
+    $('suggest').innerHTML = '';
+    sketchup.send(JSON.stringify({ text: text, images: images.map(function (i) { return i.path; }) }));
+    input.value = '';
+    images = [];
+    renderChips();
+  }
+
+  $('btnSend').onclick = send;
+  $('btnImage').onclick = function () { sketchup.pick_image(); };
+  $('btnNew').onclick = function () {
+    if (busy) { return; }
+    sketchup.new_chat();
+    clearChat();
+  };
+  function action(id, fn) {
+    $(id).onchange = function () {
+      if (this.value) { fn(this.value); }
+      this.value = '';
+    };
+  }
+  action('selExport', function (v) { add('note', '컷을 내보내는 중이에요. 잠시 스케치업이 멈춘 것처럼 보일 수 있어요.'); setTimeout(function () { sketchup.export_cuts(v); }, 50); });
+  action('selRatio', function (v) { sketchup.set_aspect(v); });
+  action('selDummy', function (v) { sketchup.add_dummy(v); });
+  $('btnToggle').onclick = function () { sketchup.toggle_tool(); };
+  $('btnProp').onclick = function () { sketchup.save_prop(); };
+  action('selTime', function (v) { sketchup.time_of_day(v); });
+  $('setProject').onchange = function () { sketchup.select_project(this.value); };
+  $('btnNewProject').onclick = function () { sketchup.new_project(); };
+  picks($('starters'), STARTERS, function (o) {
+    return o === '가지고 있는 배경 고치기' ? '지금 열려 있는 배경을 고치고 싶어요.' : o + ' 배경을 만들고 싶어요.';
+  });
+  var themeMode = 'light';
+  var darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  function applyTheme() {
+    var dark = themeMode === 'dark' || (themeMode === 'system' && darkQuery && darkQuery.matches);
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  }
+  function setTheme(mode) {
+    themeMode = mode === 'dark' || mode === 'system' ? mode : 'light';
+    $('setTheme').value = themeMode;
+    applyTheme();
+  }
+  if (darkQuery) {
+    if (darkQuery.addEventListener) { darkQuery.addEventListener('change', applyTheme); }
+    else if (darkQuery.addListener) { darkQuery.addListener(applyTheme); }
+  }
+  $('setTheme').onchange = function () { setTheme(this.value); sketchup.set_theme(themeMode); };
+  $('btnSettings').onclick = function () {
+    var s = $('settings');
+    s.style.display = s.style.display === 'block' ? 'none' : 'block';
+  };
+  $('btnSave').onclick = function () {
+    sketchup.save_settings(JSON.stringify({ backend: $('setBackend').value, cli: $('setCli').value, model: $('setModel').value, refine: $('setRefine').checked, fields: { country: $('pfCountry').value, era: $('pfEra').value, mood: $('pfMood').value, detail: $('pfDetail').value, ratio: $('pfRatio').value, line: $('pfLine').value, style: $('setStyle').value } }));
+    $('settings').style.display = 'none';
+  };
+  $('setBackend').onchange = fillSettings;
+  input.addEventListener('keydown', function (e) {
+    if (e.isComposing || e.keyCode === 229) { return; }
+    if (e.keyCode === 13 && !e.shiftKey) { e.preventDefault(); if (!busy) { send(); } }
+  });
+  input.addEventListener('paste', function (e) {
+    var items = (e.clipboardData && e.clipboardData.items) || [];
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].type.indexOf('image/') === 0) {
+        e.preventDefault();
+        var reader = new FileReader();
+        reader.onload = function () { sketchup.paste_image(reader.result); };
+        reader.readAsDataURL(items[i].getAsFile());
+        return;
+      }
+    }
+  });
+
+  function onEvent(ev) {
+    switch (ev.kind) {
+      case 'init':
+        settings = ev.settings || {};
+        $('setBackend').value = ev.backend;
+        fillSettings();
+        $('setRefine').checked = !!ev.refine;
+        setTheme(ev.theme);
+        var sel = $('setProject');
+        sel.innerHTML = '';
+        [''].concat(ev.projects || []).forEach(function (name) {
+          var o = document.createElement('option');
+          o.value = name;
+          o.textContent = name || '(프로젝트 없음)';
+          sel.appendChild(o);
+        });
+        sel.value = ev.project || '';
+        var f = ev.fields || {};
+        $('pfCountry').value = f.country || '';
+        $('pfEra').value = f.era || '';
+        $('pfMood').value = f.mood || '';
+        $('pfDetail').value = f.detail || 'normal';
+        $('pfRatio').value = f.ratio || '';
+        $('pfLine').value = f.line || 'normal';
+        $('setStyle').value = f.style || '';
+        $('projectFields').style.display = ev.project ? 'block' : 'none';
+        $('project').title = ev.project || '';
+        $('project').textContent = ev.project ? '프로젝트: ' + ev.project : '';
+        var n = $('notice');
+        if (ev.cli) { n.style.display = 'none'; }
+        else {
+          n.style.display = 'block';
+          n.textContent = ev.backend + ' 명령을 찾지 못했습니다. 설치하고 터미널에서 한 번 로그인한 뒤, 필요하면 설정에 경로를 적어 주세요.';
+        }
+        setBusy(!!ev.busy);
+        break;
+      case 'started': $('welcome').style.display = 'none'; setBusy(true); break;
+      case 'text': add('msg ai', ev.text); break;
+      case 'tool': add('tool', ev.label); break;
+      case 'error': add('msg err', ev.text); break;
+      case 'note': add('note', ev.text); break;
+      case 'reset': clearChat(); add('note', ev.note); break;
+      case 'history':
+        clearChat();
+        var cls = { user: 'msg user', ai: 'msg ai', tool: 'tool', note: 'note', err: 'msg err' };
+        (ev.log || []).forEach(function (e) { if (cls[e.k]) { add(cls[e.k], e.t); } });
+        if ((ev.log || []).length) {
+          $('welcome').style.display = 'none';
+          add('note', ev.resumed ? '이 파일에서 하던 대화예요. 이어서 말하면 돼요.' : '이 파일에서 하던 대화 기록이에요. AI 는 새 대화로 시작해요.');
+        }
+        break;
+      case 'suggest': picks($('suggest'), ev.options || []); break;
+      case 'attached': images.push({ path: ev.path, name: ev.name }); renderChips(); break;
+      case 'done': setBusy(false); break;
+    }
+  }
+  window.addEventListener('load', function () { sketchup.ready(); });
+  return { onEvent: onEvent };
+})();
+</script>
+</body>
+</html>
