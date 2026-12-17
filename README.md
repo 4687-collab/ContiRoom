@@ -71,6 +71,8 @@ SketchUp 안에 채팅창을 띄우고, 말로 설명하면 AI(Claude Code 또�
 
 ## 라이선스와 책임
 
+Copyright (c) 2026 SchP
+
 이 프로젝트는 [MIT 라이선스](LICENSE)로 공개합니다. 누구나 무료로 쓰고, 고치고, 다시 배포할 수 있습니다.
 
 - **보증 없음**: 이 소프트웨어는 "있는 그대로" 제공됩니다. 원작자는 사용, 수정, 배포로 생긴 어떤 손해에도 책임지지 않습니다.
@@ -81,7 +83,7 @@ SketchUp 안에 채팅창을 띄우고, 말로 설명하면 AI(Claude Code 또�
 
 ### License and liability (English)
 
-Released under the MIT License. The software is provided "as is", without warranty of any kind. The original author is not liable for any claim or damage arising from its use, modification, or redistribution. Anyone who modifies, redistributes, or sells this software or a derivative is solely responsible for that product and for any resulting claims. Copies and derivatives must keep the original copyright notice and the license text. Do not imply that modified or resold versions are made or endorsed by the original author.
+Copyright (c) 2026 SchP. Released under the MIT License. The software is provided "as is", without warranty of any kind. The original author is not liable for any claim or damage arising from its use, modification, or redistribution. Anyone who modifies, redistributes, or sells this software or a derivative is solely responsible for that product and for any resulting claims. Copies and derivatives must keep the original copyright notice and the license text. Do not imply that modified or resold versions are made or endorsed by the original author.
 
 ## 빌드
 
