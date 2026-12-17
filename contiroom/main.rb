@@ -220,6 +220,8 @@ module ContiRoom
     end
 
     THEMES = %w[light dark system].freeze
+    EXPORT_KINDS = { '전부 (선 2종 + 색 3종)' => nil, '선만 (은선, 프로필)' => %w[lines],
+                     '색만 (색, 텍스쳐, 그림자)' => %w[colors] }.freeze
 
     def theme
       value = pref('theme', 'light').to_s
@@ -508,9 +510,30 @@ module ContiRoom
     def on_export_cuts(format)
       idle!
       psd = format == 'psd'
-      dir, files = Studio.export_cuts('format' => format, 'line' => (Store.projects[project] || {})['line'])
-      what = psd ? '선 / 색 / 그림자 레이어가 나뉜 PSD' : '선 / 색 / 그림자 PNG'
-      emit(kind: 'note', text: "컷 파일 #{files.length}개를 저장했습니다 (#{what}).\n#{dir}")
+      kinds = EXPORT_KINDS.keys
+      last = pref('export_size', psd ? 2400 : 3000).to_i
+      last = psd ? 2400 : 3000 if last <= 0
+      last_kind = kinds.include?(pref('export_kind', '').to_s) ? pref('export_kind', '').to_s : kinds.first
+      range = "#{Studio::MIN_SIZE}~#{Studio::MAX_SIZE}"
+      prompts = ["이미지 크기: 긴 변 픽셀 (#{range})"]
+      defaults = [last.to_s]
+      lists = ['']
+      unless psd
+        prompts << '내보낼 종류'
+        defaults << last_kind
+        lists << kinds.join('|')
+      end
+      input = UI.inputbox(prompts, defaults, lists, psd ? 'PSD 로 컷 내보내기' : 'PNG 로 컷 내보내기')
+      return unless input
+      size = input[0].to_s[/\d+/].to_i
+      raise "이미지 크기는 #{range} 사이의 숫자로 적어 주세요." unless size.between?(Studio::MIN_SIZE, Studio::MAX_SIZE)
+      kind = psd ? kinds.first : input[1].to_s
+      Sketchup.write_default(PREF, 'export_size', size)
+      Sketchup.write_default(PREF, 'export_kind', kind) unless psd
+      dir, files = Studio.export_cuts('format' => format, 'size' => size, 'layers' => EXPORT_KINDS[kind],
+                                      'line' => (Store.projects[project] || {})['line'])
+      what = psd ? '은선 / 프로필 / 색 / 텍스쳐 / 그림자 레이어가 나뉜 PSD' : "#{kind} PNG"
+      emit(kind: 'note', text: "컷 파일 #{files.length}개를 저장했습니다 (#{what}, 긴 변 #{size}px).\n#{dir}")
       UI.openURL("file:///#{dir}")
     end
 

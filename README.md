@@ -1,5 +1,7 @@
 # 콘티룸 (ContiRoom)
 
+**한국어** | [English](README.en.md) | [日本語](README.ja.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md)
+
 말로 만드는 웹툰 배경. Chat-to-scene modeling for SketchUp.
 
 SketchUp 안에 채팅창을 띄우고, 말로 설명하면 AI(Claude Code 또는 Codex)가 열려 있는 모델에 직접 배경을 만들어 주는 확장입니다.
@@ -30,7 +32,7 @@ SketchUp 안에 채팅창을 띄우고, 말로 설명하면 AI(Claude Code 또�
 | 프로젝트 설정 | `설정` → `새 프로젝트`. 나라, 시대, 분위기, 디테일 수준, 기본 컷 비율, 선 굵기, 스타일 시트를 정해 두면 그 프로젝트의 배경은 다시 묻지 않고 그대로 만듦 |
 | 컷 저장 | "침대에서 문 쪽을 올려다보는 컷 저장해 줘" / "컷 앵글 추천해 줘" → 카메라를 잡아 장면(Scene)으로 저장 |
 | 컷 비율 | `컷 비율` 목록 → 화면에 그 비율의 틀이 표시되고, 저장과 내보내기에 그대로 적용 |
-| 컷 내보내기 | `컷 내보내기` 목록 → 컷마다 선 / 색 / 그림자 PNG, 또는 레이어가 나뉜 PSD (모델 파일 옆 `파일이름_컷` 폴더) |
+| 컷 내보내기 | `컷 내보내기` 목록 → 이미지 크기(긴 변 800~6000px)를 정하고, 컷마다 선 2종(은선, 프로필)과 색 3종(색, 텍스쳐, 그림자)을 PNG 로 따로, 또는 레이어가 나뉜 PSD 로 (모델 파일 옆 `파일이름_컷` 폴더) |
 | 인물 더미 | `인물 더미` 목록 → 서 있는 / 앉은 / 누운 170cm 마네킹 |
 | 움직이는 부품 | 문, 서랍, 조명, 화면은 열고 닫거나 켜고 끌 수 있게 만들어짐. "문 열어 줘"라고 말하거나 `열기·켜기` 버튼을 누른 뒤 화면에서 클릭. 컷마다 상태가 기억됨 |
 | 마무리 점검 | 모델을 만든 뒤 뒤집힌 면을 자동으로 바로잡고 겹친 면을 찾아 고침 |
@@ -79,11 +81,7 @@ Copyright (c) 2026 SchP
 - **수정본과 재배포는 그렇게 한 사람의 책임**: 이 코드를 고치거나, 다른 것과 합치거나, 다시 배포하거나, 판매하는 경우 그 결과물과 그로 인해 생기는 모든 문제(저작권, 상표, 소비자 분쟁, 환불, 고객 지원 포함)는 그 행위를 한 사람이 책임집니다. 원작자는 그런 수정본이나 판매 상품과 관계가 없고, 이를 보증하거나 지원하지 않습니다.
 - **`LICENSE` 파일은 그대로**: 복사하거나 고쳐서 배포할 때는 `LICENSE` 파일을 지우거나 바꾸지 말고 그대로 함께 넣어 주세요.
 - **이름 사용**: "콘티룸", "ContiRoom" 이름으로 수정본을 배포하거나 판매할 때는 원작자가 만들었거나 보증하는 것처럼 보이게 하면 안 됩니다. 수정본임을 밝혀 주세요.
-- **만든 결과물**: 이 확장으로 만든 3D 모델과 이미지에 대한 권리와 책임은 만든 사용자에게 있습니다. AI 서비스(ChatGPT, Claude)의 이용 약관은 각 서비스에서 확인하세요.
-
-### License and liability (English)
-
-Copyright (c) 2026 SchP. Released under the MIT License. The software is provided "as is", without warranty of any kind. The original author is not liable for any claim or damage arising from its use, modification, or redistribution. Anyone who modifies, redistributes, or sells this software or a derivative is solely responsible for that product and for any resulting claims. Copies and derivatives must keep the original copyright notice and the license text. Do not imply that modified or resold versions are made or endorsed by the original author.
+- **만든 결과물**: 이 확장으로 만든 3D 모델과 이미지에 대한 권리와 책임은 만든 사용자에게 있습니다. AI 서비스(ChatGPT, Claude)의 이용 약관은 각 서비스 및 플랫폼 규정을 확인하세요.
 
 ## 빌드
 

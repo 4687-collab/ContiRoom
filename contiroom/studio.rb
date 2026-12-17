@@ -305,20 +305,33 @@ module ContiRoom
     WHITE = [255, 255, 255].freeze
     COMMON = { 'BackgroundColor' => WHITE, 'DrawHorizon' => false, 'DrawGround' => false,
                'DisplaySketchAxes' => false, 'DisplayWatermarks' => false }.freeze
+    LINE_RO = { 'RenderMode' => 1, 'EdgeColorMode' => 1, 'ForegroundColor' => [0, 0, 0],
+                'ExtendLines' => false, 'JitterEdges' => false, 'DrawDepthQue' => false }.freeze
+    # 선 2종(은선, 프로필) + 색 3종(색, 텍스쳐, 그림자)
     LAYERS = {
-      'line' => { label: '선', ascii: 'line', blend: 'mul ', shadows: false,
-                  ro: { 'RenderMode' => 1, 'EdgeDisplayMode' => 1, 'DrawSilhouettes' => true,
-                        'EdgeColorMode' => 1, 'ForegroundColor' => [0, 0, 0],
-                        'ExtendLines' => false, 'JitterEdges' => false, 'DrawDepthQue' => false } },
+      # 은선: 보이는 모서리 선 전부를 같은 굵기로
+      'hidden' => { label: '선_은선', ascii: 'line_hidden', blend: 'mul ', shadows: false,
+                    ro: LINE_RO.merge('EdgeDisplayMode' => 1, 'DrawSilhouettes' => false) },
+      # 프로필: 물체의 외곽선만 굵게
+      'profile' => { label: '선_프로필', ascii: 'line_profile', blend: 'mul ', shadows: false,
+                     ro: LINE_RO.merge('EdgeDisplayMode' => 0, 'DrawSilhouettes' => true) },
+      # 색: 텍스쳐 없이 재질의 단색만
       'color' => { label: '색', ascii: 'color', blend: 'norm', shadows: false,
-                   ro: { 'RenderMode' => 2, 'Texture' => true, 'EdgeDisplayMode' => 0, 'DrawSilhouettes' => false } },
+                   ro: { 'RenderMode' => 2, 'Texture' => false, 'EdgeDisplayMode' => 0, 'DrawSilhouettes' => false } },
+      'texture' => { label: '텍스쳐', ascii: 'texture', blend: 'norm', shadows: false,
+                     ro: { 'RenderMode' => 2, 'Texture' => true, 'EdgeDisplayMode' => 0, 'DrawSilhouettes' => false } },
       'shadow' => { label: '그림자', ascii: 'shadow', blend: 'mul ', shadows: true,
                     ro: { 'RenderMode' => 5, 'EdgeDisplayMode' => 0, 'DrawSilhouettes' => false,
                           'FaceFrontColor' => WHITE, 'FaceBackColor' => WHITE } }
     }.freeze
+    # 묶음 이름: 예전 이름 line 도 받는다
+    LAYER_GROUPS = { 'line' => %w[hidden profile], 'lines' => %w[hidden profile],
+                     'colors' => %w[color texture shadow] }.freeze
+    MIN_SIZE = 800
+    MAX_SIZE = 6000
     # 선 굵기: 외곽선(프로파일) 두께
     LINE_WEIGHTS = { 'thin' => 1, 'normal' => 2, 'bold' => 4 }.freeze
-    PSD_ORDER = %w[color shadow line].freeze # 아래 → 위
+    PSD_ORDER = %w[color texture shadow hidden profile].freeze # 아래 → 위
 
     def self.export_dir
       model = Sketchup.active_model
@@ -364,7 +377,7 @@ module ContiRoom
     end
 
     # opts: 'scope' => 'scenes'(저장된 컷 전부, 없으면 현재 화면) / 'current'
-    #       'size' => 긴 변 px, 'layers' => %w[line color shadow], 'line' => thin/normal/bold,
+    #       'size' => 긴 변 px, 'layers' => %w[hidden profile color texture shadow], 'line' => thin/normal/bold,
     #       'format' => 'png' / 'psd'
     # 돌려주는 값: [폴더, 파일 이름 배열]
     def self.export_cuts(opts = {})
@@ -373,12 +386,13 @@ module ContiRoom
       ro = model.rendering_options
       si = model.shadow_info
       psd = opts['format'].to_s == 'psd'
-      layers = (opts['layers'].is_a?(Array) ? opts['layers'] : []).select { |l| LAYERS.key?(l) }
+      asked = (opts['layers'].is_a?(Array) ? opts['layers'] : []).map { |l| LAYER_GROUPS[l.to_s] || l.to_s }.flatten
+      layers = LAYERS.keys & asked
       layers = LAYERS.keys if layers.empty? || psd
       layers = PSD_ORDER if psd
       size = opts['size'].to_i
       size = psd ? 2400 : 3000 if size <= 0
-      size = [[size, 800].max, 6000].min
+      size = [[size, MIN_SIZE].max, MAX_SIZE].min
       weight = LINE_WEIGHTS[opts['line'].to_s] || LINE_WEIGHTS['normal']
       touched = (COMMON.keys + ['SilhouetteWidth'] + LAYERS.values.map { |l| l[:ro].keys }.flatten).uniq & ro.keys
       saved = touched.map { |k| [k, ro[k]] }
@@ -417,7 +431,7 @@ module ContiRoom
           layers.each do |layer|
             apply_options(ro, COMMON)
             apply_options(ro, LAYERS[layer][:ro])
-            apply_options(ro, 'SilhouetteWidth' => weight) if layer == 'line'
+            apply_options(ro, 'SilhouetteWidth' => weight) if layer == 'profile'
             si['DisplayShadows'] = LAYERS[layer][:shadows]
             file = psd ? "#{base}_#{LAYERS[layer][:ascii]}.bmp" : "#{base}_#{LAYERS[layer][:label]}.png"
             path = File.join(psd ? tmp : dir, file)

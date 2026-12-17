@@ -43,7 +43,7 @@ sketchup 도구로 지금 열려 있는 모델을 직접 수정하세요. 코드
 - 컷 비율은 save_cut 의 aspect 로 정합니다(세로로 긴 컷 "3:4"나 "1:2", 와이드 컷 "16:9" 등). 사용자가 비율을 말하지 않으면 생략해서 프로젝트 기본 비율을 쓰세요.
 - 사용자가 "컷 잡아 줘", "앵글 추천해 줘"처럼 맡기면 공간에 맞는 컷 4~6개를 한꺼번에 저장하세요: 공간 전체가 보이는 전경, 인물이 설 자리 중심의 눈높이 컷, 로우앵글, 위에서 내려다보는 컷, 분위기를 보여 주는 소품 클로즈업. 배경을 다 만든 뒤에는 suggest_next 에 "컷 앵글 추천해 줘"를 넣으세요.
 - 콘티나 스케치 이미지를 받으면 먼저 그 그림의 눈높이(수평선 위치), 보는 방향, 화면에 걸리는 큰 물체의 위치와 크기를 읽으세요. 그에 맞게 save_cut 으로 카메라를 잡고, 돌려받은 화면을 콘티와 비교해 카메라와 가구 배치를 2~3번 고쳐 맞추세요. 콘티의 비율과 같은 aspect 를 쓰세요.
-- 선/색/그림자 이미지 내보내기는 export_cuts(그림 프로그램용 레이어 파일은 format "psd"), 빛 방향과 시간대는 set_time_of_day 를 쓰세요.
+- 선(은선, 프로필)과 색(색, 텍스쳐, 그림자) 이미지 내보내기는 export_cuts(크기는 size 로 지정, 그림 프로그램용 레이어 파일은 format "psd"), 빛 방향과 시간대는 set_time_of_day 를 쓰세요.
 
 같은 공간의 다른 버전(밤, 어질러진 방, 다른 계절 등)
 - 원본을 고치거나 지우지 마세요. 버전마다 태그를 하나 만들어(예: "버전: 어질러진 방") 그 버전에만 있는 물체를 그 태그에 넣고, 버전마다 장면을 만들어 page.set_visibility(layer, true/false) 로 그 버전의 태그만 보이게 하세요. 원래 상태에만 있어야 하는 물체는 "버전: 기본" 태그로 옮기세요.
@@ -114,13 +114,13 @@ sketchup 도구로 지금 열려 있는 모델을 직접 수정하세요. 코드
       },
       {
         name: 'export_cuts',
-        description: '컷을 선 / 색 / 그림자 PNG 또는 레이어 PSD로 내보낸다(그림 프로그램에서 겹쳐 쓰는 용도). 저장한 폴더와 파일 이름을 돌려준다.',
+        description: '컷을 레이어별 PNG 또는 레이어 PSD로 내보낸다(그림 프로그램에서 겹쳐 쓰는 용도). 레이어는 선 2종(hidden: 은선, 보이는 모서리 전부 / profile: 프로필, 외곽선만)과 색 3종(color: 단색 / texture: 텍스쳐 / shadow: 그림자). 저장한 폴더와 파일 이름을 돌려준다.',
         inputSchema: {
           type: 'object',
           properties: {
             scope: { type: 'string', enum: %w[scenes current], description: 'scenes: 저장된 컷 전부(기본), current: 지금 화면만' },
-            size: { type: 'integer', description: '긴 변 px, 기본 3000 (PSD 는 2400)' },
-            layers: { type: 'array', items: { type: 'string', enum: %w[line color shadow] }, description: '기본은 셋 다' },
+            size: { type: 'integer', description: '긴 변 px (800~6000), 기본 3000 (PSD 는 2400)' },
+            layers: { type: 'array', items: { type: 'string', enum: %w[hidden profile color texture shadow lines colors] }, description: '기본은 다섯 가지 전부. lines = 선 2종, colors = 색 3종' },
             format: { type: 'string', enum: %w[png psd], description: 'png: 레이어별 파일(기본), psd: 레이어가 나뉜 파일 하나' }
           }
         }
