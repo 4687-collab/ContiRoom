@@ -120,7 +120,7 @@ sketchup 도구로 지금 열려 있는 모델을 직접 수정하세요. 코드
       },
       {
         name: 'export_cuts',
-        description: '컷을 레이어별 PNG 또는 레이어 PSD로 내보낸다(그림 프로그램에서 겹쳐 쓰는 용도). 레이어는 선 2종(hidden: 은선, 보이는 모서리 전부 / profile: 프로필, 외곽선만)과 색 3종(color: 단색 / texture: 텍스쳐 / shadow: 그림자). 저장한 폴더와 파일 이름을 돌려준다.',
+        description: '컷을 레이어별 PNG 또는 레이어 PSD로 내보낸다(그림 프로그램에서 겹쳐 쓰는 용도). 레이어는 선 2종(hidden: 은선, 보이는 모서리 전부 + 둥근 면의 옆 테두리 / profile: 프로필, 외곽선만)과 색 3종(color: 단색 / texture: 텍스쳐 / shadow: 그림자). 저장한 폴더와 파일 이름을 돌려준다.',
         inputSchema: {
           type: 'object',
           properties: {

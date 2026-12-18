@@ -310,9 +310,11 @@ module ContiRoom
                 'ExtendLines' => false, 'JitterEdges' => false, 'DrawDepthQue' => false }.freeze
     # 선 2종(은선, 프로필) + 색 3종(색, 텍스쳐, 그림자)
     LAYERS = {
-      # 은선: 보이는 모서리 선 전부를 같은 굵기로
+      # 은선: 보이는 모서리 선 전부를 같은 굵기로.
+      # 원통, 전등갓처럼 둥근 면의 옆 테두리는 부드럽게 처리된 모서리라 모서리 선으로는 안 나온다.
+      # 그래서 윤곽선도 굵기 1로 같이 켠다(0.7.1).
       'hidden' => { label: '선_은선', ascii: 'line_hidden', blend: 'mul ', shadows: false,
-                    ro: LINE_RO.merge('EdgeDisplayMode' => 1, 'DrawSilhouettes' => false) },
+                    ro: LINE_RO.merge('EdgeDisplayMode' => 1, 'DrawSilhouettes' => true, 'SilhouetteWidth' => 1) },
       # 프로필: 물체의 외곽선만 굵게
       'profile' => { label: '선_프로필', ascii: 'line_profile', blend: 'mul ', shadows: false,
                      ro: LINE_RO.merge('EdgeDisplayMode' => 0, 'DrawSilhouettes' => true) },
