@@ -264,7 +264,7 @@ module ContiRoom
     end
 
     def self.remember(page)
-      page.set_attribute(DICT, 'states', JSON.generate(snapshot))
+      page.set_attribute(DICT, 'states', JSON.generate(ContiRoom.clean(snapshot)))
     end
 
     def self.restore(states)

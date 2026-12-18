@@ -140,7 +140,7 @@ module ContiRoom
                 405 => 'Method Not Allowed' }.freeze
 
     def respond(sock, status, payload)
-      body = payload ? JSON.generate(payload).b : ''.b
+      body = payload ? JSON.generate(ContiRoom.clean(payload)).b : ''.b
       head = "HTTP/1.1 #{status} #{REASONS[status]}\r\n"
       head << "Content-Type: application/json\r\n" if payload
       head << "Allow: POST\r\n" if status == 405

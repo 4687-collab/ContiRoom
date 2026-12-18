@@ -5,6 +5,19 @@ require 'fileutils'
 require 'securerandom'
 module ContiRoom
   DIR = __dir__.dup.force_encoding('UTF-8') unless defined?(DIR)
+
+  # JSON 으로 바꾸기 전에 깨진 글자(잘린 한글, 다른 인코딩의 바이트)를 걸러 낸다.
+  # 깨진 글자가 하나라도 있으면 JSON.generate 가 'source sequence is illegal/malformed utf-8' 로 멈춘다.
+  def self.clean(obj)
+    case obj
+    when String
+      str = obj.encoding == Encoding::UTF_8 ? obj : obj.dup.force_encoding('UTF-8')
+      str.valid_encoding? ? str : str.scrub('?')
+    when Array then obj.map { |v| clean(v) }
+    when Hash then obj.each_with_object({}) { |(k, v), h| h[clean(k)] = clean(v) }
+    else obj
+    end
+  end
 end
 require File.join(ContiRoom::DIR, 'i18n')
 require File.join(ContiRoom::DIR, 'mcp_server')
@@ -122,14 +135,14 @@ module ContiRoom
       kind = LOGGED[event[:kind].to_s]
       record(kind, event[:text] || event[:label]) if kind
       return unless @dialog && @dialog.visible?
-      @dialog.execute_script("CM.onEvent(#{JSON.generate(event)})")
+      @dialog.execute_script("CM.onEvent(#{JSON.generate(ContiRoom.clean(event))})")
     end
 
     # ---------- 모델 파일별 대화 기록 ----------
 
     def record(kind, text)
       @log ||= []
-      @log << { 'k' => kind, 't' => text.to_s }
+      @log << { 'k' => kind, 't' => ContiRoom.clean(text.to_s) }
       @log.shift while @log.length > LOG_KEPT
     end
 

@@ -312,7 +312,7 @@ sketchup 도구로 지금 열려 있는 모델을 직접 수정하세요. 코드
       when 'make_movable'
         ent = Sketchup.active_model.find_entity_by_id(args['entity_id'].to_i)
         return [[text('entity_id 에 해당하는 물체를 찾지 못했습니다.')], true] unless ent
-        ok("움직이는 부품으로 등록했습니다: #{JSON.generate(Movable.register(ent, args))}")
+        ok("움직이는 부품으로 등록했습니다: #{JSON.generate(ContiRoom.clean(Movable.register(ent, args)))}")
       when 'set_state'
         return [[text('부품 이름이나 id를 입력하세요. 전체는 all을 사용하세요.')], true] if args['target'].to_s.strip.empty?
         option = args['option'].to_s.strip
@@ -320,7 +320,7 @@ sketchup 도구로 지금 열려 있는 모델을 직접 수정하세요. 코드
         parts = Movable.find(args['target'])
         return [[text("'#{args['target']}'에 해당하는 움직이는 부품이 없습니다. list_movables 로 확인하세요.")], true] if parts.empty?
         if option.empty?
-          ok(JSON.generate(Movable.set(parts, args['value'])))
+          ok(JSON.generate(ContiRoom.clean(Movable.set(parts, args['value']))))
         else
           swaps = parts.select { |e| e.get_attribute(Movable::DICT, 'kind') == 'swap' && Movable.option_index(e, option) }
           return [[text("'#{option}' 선택지가 있는 swap 부품이 없습니다. list_movables 로 선택지 이름을 확인하세요.")], true] if swaps.empty?
@@ -333,7 +333,7 @@ sketchup 도구로 지금 열려 있는 모델을 직접 수정하세요. 코드
             model.abort_operation
             raise
           end
-          ok(JSON.generate(swaps.map { |e| Movable.describe(e) }))
+          ok(JSON.generate(ContiRoom.clean(swaps.map { |e| Movable.describe(e) })))
         end
       when 'set_clock'
         match = args['time'].to_s.strip.match(/\A(\d{1,2})\s*[:시]\s*(\d{1,2})?/)

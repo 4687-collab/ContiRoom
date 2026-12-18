@@ -89,7 +89,7 @@ module ContiRoom
 
     def self.save_chat(model_path, data)
       return if model_path.to_s.empty?
-      File.open(chat_file(model_path), 'w:UTF-8') { |f| f.write(JSON.generate(data)) }
+      File.open(chat_file(model_path), 'w:UTF-8') { |f| f.write(JSON.generate(ContiRoom.clean(data))) }
     rescue StandardError
       nil
     end

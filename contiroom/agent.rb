@@ -236,7 +236,7 @@ module ContiRoom
       @partial = lines.pop || ''.b
       lines.map do |line|
         begin
-          obj = JSON.parse(line.force_encoding('UTF-8'))
+          obj = JSON.parse(line.force_encoding('UTF-8').scrub('?'))
           obj.is_a?(Hash) ? normalize(obj) : []
         rescue JSON::ParserError
           []
