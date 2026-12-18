@@ -76,6 +76,11 @@ ContiRoom 是一個 SketchUp 擴充功能。它會在 SketchUp 裡開啟一個�
 
 第一次使用的話，請用瀏覽器開啟 `콘티룸_가이드.html`（韓文使用指南）照著操作。
 
+## 更新內容
+
+- **0.7.2**：修正了聊天視窗連續出現 `JSON::GeneratorError: source sequence is illegal/malformed utf-8` 錯誤的問題。AI 回覆或工具結果裡混有損壞的字元時，會自動濾掉並繼續工作
+- **0.7.1**：修正了匯出的隱藏線圖層中，曲面（圓柱、瓶子、圓角）的側面輪廓線缺失的問題
+
 ## 授權與責任
 
 Copyright (c) 2026 SchP

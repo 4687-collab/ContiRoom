@@ -74,6 +74,11 @@ SketchUp 안에 채팅창을 띄우고, 말로 설명하면 AI(Claude Code 또�
 
 처음 쓰는 분은 `콘티룸_가이드.html` 을 브라우저로 열어 따라 하세요.
 
+## 바뀐 것
+
+- **0.7.2**: 채팅창에 `JSON::GeneratorError: source sequence is illegal/malformed utf-8` 오류가 줄줄이 뜨던 문제를 고침. AI 답변이나 도구 결과에 깨진 글자가 섞여 있어도 걸러 내고 계속 진행함
+- **0.7.1**: 내보낸 `선 · 은선` 그림에 둥근 면(원기둥, 병, 둥근 모서리)의 옆 테두리가 빠지던 문제를 고침
+
 ## 라이선스와 책임
 
 Copyright (c) 2026 SchP

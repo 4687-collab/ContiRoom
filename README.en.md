@@ -76,6 +76,11 @@ Project settings, props, and chat history are stored in `%APPDATA%/ContiRoom` (M
 
 First-time users: open `콘티룸_가이드.html` (the Korean user guide) in a browser and follow it.
 
+## Changes
+
+- **0.7.2**: Fixed a stream of `JSON::GeneratorError: source sequence is illegal/malformed utf-8` errors in the chat window. Malformed characters in AI replies or tool results are now filtered out and the work continues
+- **0.7.1**: Fixed missing side outlines of curved surfaces (cylinders, bottles, rounded corners) in the exported hidden-line layer
+
 ## License and liability
 
 Copyright (c) 2026 SchP
